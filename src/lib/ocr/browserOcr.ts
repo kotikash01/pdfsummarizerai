@@ -57,7 +57,15 @@ export async function createBrowserOcrDeps(): Promise<OcrDeps> {
     },
     recognize: async (image) => {
       const tess = await getWorker();
-      const { data } = await tess.recognize(image.data);
+      // Tesseract.js 6 cannot read raw ImageData ("Error attempting to read
+      // image"), so repaint the pixels onto a canvas for the worker.
+      const canvas = document.createElement('canvas');
+      canvas.width = image.data.width;
+      canvas.height = image.data.height;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Could not create a canvas for OCR recognition.');
+      context.putImageData(image.data, 0, 0);
+      const { data } = await tess.recognize(canvas);
       return { text: data.text, confidence: data.confidence };
     },
     dispose: async () => {
