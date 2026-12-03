@@ -46,6 +46,11 @@ export function ExportView({ documentName, summary, notice, language }: ExportVi
 
   return (
     <div className="export" aria-label="Export options">
+      {notice !== undefined && notice.trim().length > 0 && (
+        <p className="summary__notice" role="note">
+          {notice}
+        </p>
+      )}
       <p className="export__hint">
         Exports are generated in your browser from the summary above — nothing is uploaded.
         {language ? ` The exported summary is the ${language} translation.` : ''}
