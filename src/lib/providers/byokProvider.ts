@@ -136,6 +136,12 @@ export class ByokProvider implements SummaryProvider, ChatProvider {
     return formatChatAnswer(result.text);
   }
 
+  /** Free-form completion for the study generators and translation. */
+  async generate(prompt: string): Promise<string> {
+    const result = await this.complete(prompt);
+    return result.text.trim();
+  }
+
   private caller(): LlmCaller {
     return async (prompt) => (await this.complete(prompt)).text;
   }

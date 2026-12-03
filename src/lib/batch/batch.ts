@@ -2,7 +2,7 @@ import type { DocumentSummary } from '../providers/provider';
 import type { PageText } from '../types';
 
 /** Lifecycle of one document in a batch session. */
-export type DocumentStatus = 'queued' | 'extracting' | 'summarizing' | 'ready' | 'error';
+export type DocumentStatus = 'queued' | 'extracting' | 'ocr' | 'summarizing' | 'ready' | 'error';
 
 export interface BatchDocument {
   readonly id: string;
@@ -11,6 +11,8 @@ export interface BatchDocument {
   readonly progressLabel: string;
   readonly pages: readonly PageText[];
   readonly summary?: DocumentSummary;
+  /** Non-empty quality notice when OCR text reached the summary. */
+  readonly ocrNotice?: string;
   readonly error?: string;
 }
 
@@ -23,6 +25,7 @@ export type BatchEvent =
   | { type: 'document-added'; id: string; name: string }
   | { type: 'document-status'; id: string; status: DocumentStatus; progressLabel?: string }
   | { type: 'document-ready'; id: string; pages: readonly PageText[]; summary: DocumentSummary }
+  | { type: 'document-ocr-notice'; id: string; notice: string }
   | { type: 'document-failed'; id: string; error: string }
   | { type: 'document-removed'; id: string }
   | { type: 'document-selected'; id: string };
@@ -72,6 +75,12 @@ export function batchReducer(state: BatchState, event: BatchEvent): BatchState {
         pages: event.pages,
         summary: event.summary,
         error: undefined,
+      }));
+    case 'document-ocr-notice':
+      return mapDocument(state, event.id, (doc) => ({
+        ...doc,
+        // Empty notices are dropped: a notice must never render as blank.
+        ocrNotice: event.notice.trim().length > 0 ? event.notice.trim() : undefined,
       }));
     case 'document-failed':
       return mapDocument(state, event.id, (doc) => ({

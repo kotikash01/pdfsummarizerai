@@ -105,4 +105,14 @@ export class WebLlmProvider implements SummaryProvider, ChatProvider {
     });
     return formatChatAnswer(completion.choices[0]?.message?.content ?? '');
   }
+
+  /** Free-form completion for the study generators and translation. */
+  async generate(prompt: string): Promise<string> {
+    const engine = await this.enginePromise;
+    const completion = await engine.chat.completions.create({
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.2,
+    });
+    return (completion.choices[0]?.message?.content ?? '').trim();
+  }
 }
