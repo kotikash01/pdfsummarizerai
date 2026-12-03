@@ -2,22 +2,23 @@ import { useRef, useState } from 'react';
 
 interface DropZoneProps {
   readonly disabled?: boolean;
-  readonly onFile: (file: File) => void;
+  readonly onFiles: (files: readonly File[]) => void;
   readonly onError: (message: string) => void;
 }
 
-/** Drag-and-drop zone with a file-picker fallback. Accepts PDFs only. */
-export function DropZone({ disabled = false, onFile, onError }: DropZoneProps) {
+/** Drag-and-drop zone with a file-picker fallback. Accepts PDFs only; takes several at once for batch mode. */
+export function DropZone({ disabled = false, onFiles, onError }: DropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
 
-  const acceptFile = (file: File | undefined): void => {
-    if (!file) return;
-    if (!isPdf(file)) {
+  const acceptFiles = (files: readonly File[]): void => {
+    if (files.length === 0) return;
+    const notPdf = files.find((file) => !isPdf(file));
+    if (notPdf) {
       onError('That is not a PDF file. Please choose a file ending in .pdf.');
       return;
     }
-    onFile(file);
+    onFiles(files);
   };
 
   return (
@@ -42,7 +43,7 @@ export function DropZone({ disabled = false, onFile, onError }: DropZoneProps) {
         event.preventDefault();
         setDragOver(false);
         if (disabled) return;
-        acceptFile(event.dataTransfer.files[0]);
+        acceptFiles(Array.from(event.dataTransfer.files));
       }}
     >
       <p className="dropzone__headline">Drop a PDF — it never leaves your device</p>
@@ -54,11 +55,12 @@ export function DropZone({ disabled = false, onFile, onError }: DropZoneProps) {
         ref={inputRef}
         type="file"
         accept="application/pdf,.pdf"
+        multiple
         className="dropzone__input"
         aria-hidden="true"
         tabIndex={-1}
         onChange={(event) => {
-          acceptFile(event.target.files?.[0]);
+          acceptFiles(Array.from(event.target.files ?? []));
           event.target.value = '';
         }}
       />
