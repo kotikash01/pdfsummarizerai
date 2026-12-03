@@ -1,5 +1,6 @@
 import type { PageText } from '../types';
-import type { ExtractionRequest, ExtractionResponse } from './protocol';
+import { parseProtocolMessage } from './protocol';
+import type { ExtractionRequest } from './protocol';
 
 /** Per-page extraction progress reported by the worker. */
 export interface ExtractionUpdate {
@@ -9,7 +10,7 @@ export interface ExtractionUpdate {
 
 export class ExtractionError extends Error {
   constructor(message: string) {
-    super(message);
+    super(message || 'Something went wrong while reading this PDF.');
     this.name = 'ExtractionError';
   }
 }
@@ -26,8 +27,10 @@ export function extractPdf(file: File, onUpdate?: (update: ExtractionUpdate) => 
       worker.terminate();
       settle();
     };
-    worker.onmessage = (event: MessageEvent<ExtractionResponse>) => {
-      const response = event.data;
+    worker.onmessage = (event: MessageEvent<unknown>) => {
+      const response = parseProtocolMessage(event.data);
+      // pdf.js handshake messages arrive on this channel too; ignore them.
+      if (!response) return;
       if (response.type === 'progress') {
         onUpdate?.({ page: response.page, total: response.total });
       } else if (response.type === 'done') {
@@ -39,6 +42,8 @@ export function extractPdf(file: File, onUpdate?: (update: ExtractionUpdate) => 
     worker.onerror = (event) => {
       finish(() => reject(new ExtractionError(event.message || 'Something went wrong while reading this PDF.')));
     };
+    // ExtractionError guarantees a non-empty message, and App never renders
+    // an empty one; no error path can reach the user blank.
     worker.postMessage({ type: 'extract', file } satisfies ExtractionRequest);
   });
 }

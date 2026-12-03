@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DropZone } from './components/DropZone';
 import { SummaryView } from './components/SummaryView';
 import { extractPdf } from './lib/extraction/extract';
+import { toUserMessage } from './lib/errors';
 import { summarizeDocument } from './lib/pipeline';
 import { StubSummaryProvider } from './lib/providers/stubProvider';
 import type { DocumentSummary } from './lib/providers/provider';
@@ -20,10 +21,7 @@ export default function App() {
   const handleFile = (file: File): void => {
     setState({ phase: 'processing', label: 'Extracting text…' });
     void processFile(file).catch((error: unknown) => {
-      setState({
-        phase: 'error',
-        message: error instanceof Error ? error.message : 'Something went wrong. Please try again.',
-      });
+      setState({ phase: 'error', message: toUserMessage(error) });
     });
   };
 
