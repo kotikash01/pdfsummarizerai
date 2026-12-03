@@ -321,7 +321,9 @@ button:hover {
   cursor: pointer;
 }
 
-.tabs__tab--active {
+/* :hover re-asserted so button:hover (0,1,1) cannot paint indigo text on the indigo pill */
+.tabs__tab--active,
+.tabs__tab--active:hover {
   background: #4f46e5;
   color: #ffffff;
   border-color: #4f46e5;
