@@ -60,6 +60,7 @@ function statusLabel(status: string, progressLabel: string): string {
       return 'Queued';
     case 'extracting':
     case 'summarizing':
+    case 'ocr':
       return progressLabel.length > 0 ? progressLabel : 'Working…';
     case 'ready':
       return 'Ready';
